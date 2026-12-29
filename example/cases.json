@@ -1,0 +1,34 @@
+{
+  "cases": [
+    {
+      "name": "play",
+      "until": { "screen": "title" },
+      "steps": [
+        { "audio": "silent" },
+        { "canvas": "covers" },
+        { "press": "start", "until": { "screen": "game" } },
+        { "audio": "plays" },
+        { "key": "Escape", "until": { "paused": true } },
+        { "shot": "_paused" }
+      ],
+      "expect": [{ "key": "start", "empty": true, "what": "the button is gone" }]
+    },
+    {
+      "name": "phone",
+      "iphone": true, "width": 390, "height": 844, "safeArea": [0, 47, 0, 34],
+      "until": { "screen": "title" },
+      "steps": [
+        { "check": { "key": "start", "insideSafe": true, "what": "the button is clear of the notch" } },
+        { "touch": "start", "until": { "screen": "game" } }
+      ]
+    },
+    {
+      "name": "comes-back",
+      "until": { "visits": 1 },
+      "steps": [
+        { "wait": 1500 },
+        { "reload": true, "until": { "visits": 2 } }
+      ]
+    }
+  ]
+}

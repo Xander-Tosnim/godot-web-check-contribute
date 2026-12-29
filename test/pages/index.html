@@ -1,0 +1,26 @@
+<!doctype html><meta charset="utf-8"><title>pretend game</title>
+<style>html,body{margin:0;height:100%;overflow:hidden}canvas{display:block}#n{position:absolute;padding-top:env(safe-area-inset-top)}</style>
+<canvas></canvas><div id="n"></div>
+<script>
+// Behaves like a Godot export as far as the checker can tell. ?fault=... breaks one thing.
+const q = new URLSearchParams(location.search), fault = q.get('fault') || '';
+const c = document.querySelector('canvas'), bar = fault === 'letterbox' ? 40 : 0;
+c.width = innerWidth; c.height = innerHeight - bar;
+if (fault !== 'noboot') console.log('Godot Engine v4.6.2.stable.official');
+if (fault === 'error') console.error('SCRIPT ERROR: Invalid call.');
+if (fault === 'warning') { console.error('WARNING: only a warning'); console.error('   at: somewhere (file.gd:3)'); }
+if (fault === 'missing') fetch('gone.pck');
+if (fault === 'badjson') console.log('STATUS {"half');
+const s = { screen: 'title', start: [100, 100, 80, 40], fps: Number(q.get('fps') || 60), fingers: 0, visits: 1 + Number(localStorage.v || 0) };
+localStorage.v = s.visits;
+s.inset = parseFloat(getComputedStyle(document.getElementById('n')).paddingTop);
+s.standalone = navigator.standalone === true;
+let ctx = null;
+const beep = () => { ctx = ctx || new AudioContext(); const o = ctx.createOscillator(), g = ctx.createGain();
+  g.gain.value = fault === 'mute' ? 0 : 0.3; o.connect(g); g.connect(ctx.destination); o.start(); o.stop(ctx.currentTime + 0.05); };
+const hit = (e) => { if (e.clientX >= 100 && e.clientX <= 180 && e.clientY >= 100 && e.clientY <= 140 && fault !== 'dead') { s.screen = 'game'; s.start = []; beep(); } };
+c.addEventListener('click', hit);
+for (const t of ['touchstart', 'touchend']) c.addEventListener(t, (e) => { s.fingers = e.touches.length; });
+addEventListener('keydown', (e) => { if (e.key === 'Escape') s.screen = 'paused'; });
+if (fault !== 'nostatus') setInterval(() => console.log('STATUS ' + JSON.stringify(s)), 50);
+</script>

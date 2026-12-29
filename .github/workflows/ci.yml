@@ -1,0 +1,57 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      matrix:
+        node: [18, 22]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - run: npm ci --ignore-scripts
+      - run: npm test
+
+  # The real thing: export the example with Godot and play it.
+  example:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GODOT: 4.6.2-stable
+      TEMPLATES: 4.6.2.stable
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts
+      - name: Get Godot and its web templates
+        run: |
+          base="https://github.com/godotengine/godot-builds/releases/download/${GODOT}/Godot_v${GODOT}"
+          curl -fsSL -o godot.zip "${base}_linux.x86_64.zip"
+          curl -fsSL -o templates.tpz "${base}_export_templates.tpz"
+          unzip -q godot.zip -d "$RUNNER_TEMP"
+          dir="$HOME/.local/share/godot/export_templates/${TEMPLATES}"
+          mkdir -p "$dir"
+          unzip -qj templates.tpz 'templates/web_nothreads_*' templates/version.txt -d "$dir"
+          rm godot.zip templates.tpz
+      - name: Export the example
+        run: |
+          godot="$RUNNER_TEMP/Godot_v${GODOT}_linux.x86_64"
+          mkdir -p example/build
+          "$godot" --headless --path example --import
+          "$godot" --headless --path example --export-debug Web build/index.html
+      - run: npm run test:example
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shots
+          path: example/shots
